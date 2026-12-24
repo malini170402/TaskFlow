@@ -32,7 +32,7 @@ public class TodoController {
         return new ResponseEntity<>(todoService.postTodo(request), HttpStatus.CREATED);
     }
 
-    @PutMapping("updatetodo/{id}")
+    @PutMapping("/{id}")
     public ResponseEntity<TodoModel> updateTodo(@PathVariable Long id, @RequestBody TodoRequest request) {
         return ResponseEntity.ok(todoService.updateTodo(id, request));
     }
