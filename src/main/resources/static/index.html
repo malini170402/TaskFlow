@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow | Todo Management</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#f1f5f9;color:#1e293b}
+header{background:#172554;color:white;padding:22px 7%;display:flex;justify-content:space-between;align-items:center}
+header span{color:#60a5fa}.container{max-width:1100px;margin:35px auto;padding:0 20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:24px 0}
+.card,.panel{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 12px #00000008}
+.card p{color:#64748b;margin:0 0 10px}.card h2{font-size:30px;margin:0}
+input{padding:12px;border:1px solid #cbd5e1;border-radius:7px;width:100%;margin:6px 0}
+button{padding:10px 14px;border:0;border-radius:7px;cursor:pointer;font-weight:bold;margin:4px}
+.primary{background:#2563eb;color:white}.danger{background:#fee2e2;color:#b91c1c}.muted{background:#e2e8f0}
+.task{display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #e2e8f0}
+.task p{color:#64748b}.done{text-decoration:line-through;color:#94a3b8}
+#message{margin:10px 0;color:#15803d}.error{color:#dc2626!important}
+@media(max-width:650px){.stats{grid-template-columns:1fr}.task{display:block}}
+</style>
+</head>
+<body>
+<header><h2>Task<span>Flow.</span></h2><p>Todo Management System</p></header>
+<main class="container">
+<h1>My Dashboard 👋</h1><p>Manage your daily tasks in one place.</p>
+<section class="stats">
+<div class="card"><p>Total Tasks</p><h2 id="total">0</h2></div>
+<div class="card"><p>Completed Tasks</p><h2 id="completed">0</h2></div>
+<div class="card"><p>Pending Tasks</p><h2 id="pending">0</h2></div>
+</section>
+<section class="panel">
+<h2 id="formTitle">+ Add New Task</h2><div id="message"></div>
+<input id="title" placeholder="Enter task title">
+<input id="description" placeholder="Enter task description">
+<button class="primary" id="save" onclick="saveTodo()">Add Task</button>
+<button class="muted" id="cancel" onclick="resetForm()" hidden>Cancel</button>
+</section>
+<section class="panel" style="margin-top:22px">
+<h2>My Tasks</h2><input id="search" placeholder="Search tasks..." oninput="renderTasks()">
+<div id="taskList">Loading tasks...</div>
+</section>
+</main>
+<script>
+const API="/api/todo";let todos=[];let editingId=null;
+async function loadTodos(){try{const r=await fetch(API);if(!r.ok)throw Error("Unable to load tasks");todos=await r.json();updateStats();renderTasks()}catch(e){message(e.message,true)}}
+function updateStats(){const c=todos.filter(t=>t.completed).length;document.getElementById("total").textContent=todos.length;document.getElementById("completed").textContent=c;document.getElementById("pending").textContent=todos.length-c}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderTasks(){const q=document.getElementById("search").value.toLowerCase();const rows=todos.filter(t=>(t.title||"").toLowerCase().includes(q)||(t.description||"").toLowerCase().includes(q));document.getElementById("taskList").innerHTML=rows.length?rows.map(t=>'<div class="task"><div><h3 class="'+(t.completed?"done":"")+'">'+esc(t.title)+'</h3><p>'+esc(t.description)+'</p><small>'+(t.completed?"Completed":"Pending")+' · ID '+t.id+'</small></div><div><button class="muted" onclick="editTodo('+t.id+')">Edit</button><button class="primary" onclick="toggleTodo('+t.id+')">'+(t.completed?"Undo":"Complete")+'</button><button class="danger" onclick="deleteTodo('+t.id+')">Delete</button></div></div>').join(""):"<p>No tasks found.</p>"}
+async function saveTodo(){const title=document.getElementById("title").value.trim();const description=document.getElementById("description").value.trim();if(!title)return message("Please enter task title",true);const old=todos.find(t=>t.id===editingId);const body={title,description,completed:old?old.completed:false};try{const r=await fetch(editingId===null?API:API+"/"+editingId,{method:editingId===null?"POST":"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw Error("Unable to save task");resetForm();await loadTodos();message("Task saved successfully")}catch(e){message(e.message,true)}}
+function editTodo(id){const t=todos.find(x=>x.id===id);if(!t)return;editingId=id;document.getElementById("title").value=t.title;document.getElementById("description").value=t.description||"";document.getElementById("formTitle").textContent="Edit Task";document.getElementById("save").textContent="Update Task";document.getElementById("cancel").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
+function resetForm(){editingId=null;document.getElementById("title").value="";document.getElementById("description").value="";document.getElementById("formTitle").textContent="+ Add New Task";document.getElementById("save").textContent="Add Task";document.getElementById("cancel").hidden=true}
+async function toggleTodo(id){const t=todos.find(x=>x.id===id);if(!t)return;try{const r=await fetch(API+"/"+id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({...t,completed:!t.completed})});if(!r.ok)throw Error("Unable to update task");await loadTodos()}catch(e){message(e.message,true)}}
+async function deleteTodo(id){if(!confirm("Are you sure you want to delete this task?"))return;try{const r=await fetch(API+"/"+id,{method:"DELETE"});if(!r.ok)throw Error("Unable to delete task");await loadTodos();message("Task deleted")}catch(e){message(e.message,true)}}
+function message(s,err=false){const el=document.getElementById("message");el.textContent=s;el.classList.toggle("error",err)}
+loadTodos();
+</script>
+</body></html>
