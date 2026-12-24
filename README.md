@@ -10,7 +10,7 @@ A task management application built with Spring Boot, Java, MySQL, and a simple 
 ## Run locally
 1. Create a MySQL database named `todo_kec_system` (or let the JDBC URL create it).
 2. Set environment variables `DB_USERNAME` and `DB_PASSWORD` for your MySQL account.
-3. From the project root, run `mvnw.cmd spring-boot:run` on Windows or `./mvnw spring-boot:run` on macOS/Linux.
+3. From the project root, run `mvn spring-boot:run`.
 4. Open http://localhost:8081/.
 
 The database password is intentionally not stored in this repository.
